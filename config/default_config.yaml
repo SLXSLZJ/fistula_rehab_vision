@@ -1,0 +1,83 @@
+# 基于视觉手势追踪的内瘘术后游戏化训练系统 —— 默认配置（MVP+P1）
+# 默认值参考需求文档第 17 节；包含三个训练动作与三个方案预设。
+
+camera:
+  index: 0
+  width: 1280
+  height: 720
+  mirror: true
+  process_width: 640          # 推理用降采样宽度（性能不足时再调低）
+  recommended_distance_cm: [30, 60]
+
+mediapipe:
+  max_num_hands: 1
+  min_detection_confidence: 0.6
+  min_tracking_confidence: 0.6
+
+image_quality:
+  enable: true
+  min_brightness: 60          # 较差值：灰度均值下限（低于→光线不足）
+  max_brightness: 235         # 较差值：灰度均值上限（高于→过亮）
+  min_contrast: 20            # 较差值：灰度标准差下限
+  min_sharpness: 70           # 较差值：拉普拉斯方差下限（略放宽，减少“画面较模糊”误报）
+  hysteresis_ratio: 0.2       # 滞回比例：较好值 = 较差值 ×(1±比例)，避免提示抖动
+  pause_when_low_quality: true
+
+state_machine:
+  min_hold_time: 0.3          # 状态最小保持时间（秒）
+  max_action_time: 10.0       # 单次动作最大允许时间（秒）
+  cooldown_time: 0.2          # 计数后冷却时间（秒）
+  smoothing_window: 5         # 平滑窗口（帧）
+  lost_hand_pause_seconds: 2.0  # 手连续丢失超过该时长则冻结计数
+
+calibration:
+  enable: true
+  required_on_first_use: true
+  hold_seconds: 3             # 每个标定姿态保持秒数
+  prepare_seconds: 2           # 每个姿态开始前的准备倒计时秒数
+  min_quality_score: 70       # 标定质量最低分（低于则建议重标）
+  ratio_open: 0.55            # OpenThreshold 插值系数（越低对“张开”判定越宽松）
+  ratio_closed: 0.25          # ClosedThreshold 插值系数（越低对“握拳”要求越严格）
+
+exercises:
+  fist_open_close:
+    priority: core
+    target_count: 20
+    # 未标定时的兜底阈值（归一化 D_norm）
+    open_threshold: 1.04          # 进入“张开”需 D >= 此值
+    open_exit_threshold: 0.99     # 已处于“张开”时，D < 此值才退出
+    closed_threshold: 0.50        # 进入“握拳”需 D <= 此值
+    closed_exit_threshold: 0.55   # 已处于“握拳”时，D > 此值才退出
+    required_hold_time: 3.0
+    use_personalized_threshold: true
+
+  finger_spread:
+    priority: auxiliary
+    target_count: 20
+    # 未标定时的兜底阈值（归一化 SpreadScore_norm）
+    spread_threshold: 1.4
+    together_threshold: 0.9
+    use_personalized_threshold: true
+
+  thumb_opposition:
+    priority: fine_motor_auxiliary
+    target_groups: 5
+    # 未标定时的兜底阈值（归一化 d_norm）
+    touch_threshold: 0.35
+    min_touch_time: 0.3
+    require_palm_facing_camera: true
+    use_personalized_threshold: true
+    sequence:
+      - index
+      - middle
+      - ring
+      - pinky
+
+safety:
+  show_disclaimer_on_start: true
+  stop_if_abnormal_questionnaire: true
+
+data:
+  save_video: false
+  save_csv: true
+  output_dir: "./data"

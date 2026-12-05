@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 本地运行时数据 / 患者数据：不要提交
+data/*.csv
+data/*.json
+data/*.log
+data/*.bak
+data/*.tmp
+!data/README.md
+
+# Office 临时锁文件
+~$*
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 本地临时输出
+out/
+*.tmp
