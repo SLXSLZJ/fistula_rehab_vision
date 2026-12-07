@@ -154,15 +154,17 @@ class TestLightningArchetype(unittest.TestCase):
             self.assertTrue(any(u.archetype for u in choices))
             self.assertEqual(len({u.id for u in choices}), len(choices))
 
-    def test_endless_offer_guarantees_next_archetype_tier(self) -> None:
+    def test_endless_can_offer_other_archetypes(self) -> None:
         from game.upgrades import pick_choices
         world = GameWorld(seed=12, run_mode="endless", archetype="poison")
         world.pending_upgrades = 1
         world.apply_upgrade(UPGRADE_BY_ID["poison_touch"])
+        ids = {u.id for u in available_upgrades(world)}
+        self.assertIn("lightning_chain", ids)
+        self.assertIn("tide_hit", ids)
         for _ in range(20):
             choices = pick_choices(world, world.rng, 3)
-            ids = {u.id for u in choices}
-            self.assertIn("poison_slow", ids)
+            self.assertTrue(any(u.archetype for u in choices))
 
 
 if __name__ == "__main__":

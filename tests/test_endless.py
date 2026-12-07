@@ -26,6 +26,19 @@ class TestEndlessMode(unittest.TestCase):
         self.assertEqual(world.threat_tier, 2)
         self.assertEqual(world._spawn_cycle, 2)
         self.assertTrue(world._spawners)
+        self.assertGreaterEqual(len(world.enemies), B.THREAT_OPENING_BASE)
+
+    def test_high_threat_starts_with_more_enemies(self) -> None:
+        world = GameWorld(seed=10, run_mode="endless")
+        world._spawners = []
+        world._spawn_threat_opening(2)
+        tier2 = len(world.enemies)
+        world.enemies = []
+        world._spawn_threat_opening(4)
+        tier4 = len(world.enemies)
+        self.assertEqual(tier2, 4)
+        self.assertEqual(tier4, 8)
+        self.assertGreater(tier4, tier2)
 
     def test_level_cap_is_30(self) -> None:
         world = GameWorld(seed=3, run_mode="endless")

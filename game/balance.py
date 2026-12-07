@@ -115,6 +115,9 @@ ENDLESS_SPEED_GROWTH = 0.03
 ENDLESS_XP_GROWTH = 41 / 170  # 与 9 级后每级 +41 / 170 的经验成长同比例（约 +24.1%）
 
 ENDLESS_BOSS_HP_GROWTH = 0.35
+THREAT_OPENING_BASE = 4          # 第 2 层初始增援
+THREAT_OPENING_STEP = 2          # 每层额外增援
+THREAT_OPENING_CAP = 12
 
 # ---------------------------------------------------------------- 星火 / 升级
 XP_TABLE: Tuple[int, ...] = (7, 17, 30, 47, 68, 94, 128, 170)

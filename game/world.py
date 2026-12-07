@@ -215,10 +215,9 @@ class GameWorld:
         self.lightning_bombs: List[LightningBomb] = []
         self.tide_waves: List[TideWave] = []
         self.lightning_cd = 0.0
-        self.enabled_archetypes: Set[str] = (
-            {archetype} if self.endless and archetype
-            else {"lightning", "poison", "tide"}
-        )
+        # 所选主修只决定免费起始卡；其他流派卡仍可在升级时出现，
+        # 这样高威胁阶段可以转型、兼修并触发跨流派联动。
+        self.enabled_archetypes: Set[str] = {"lightning", "poison", "tide"}
         self.boss: Optional[Enemy] = None
         self.boss_spawned = False
         self.boss_killed = False
@@ -691,6 +690,8 @@ class GameWorld:
                 self._spawn_cycle = new_cycle
                 self.threat_tier = new_cycle
                 self._spawners = self._make_spawners(self.difficulty_key)
+                if new_cycle >= 2:
+                    self._spawn_threat_opening(new_cycle)
                 self.announce(f"威胁提升 · 第 {new_cycle} 层", 2.6)
                 self.screen_flash = 0.5
                 self.flash_color = "red"
@@ -706,6 +707,19 @@ class GameWorld:
             if spawner["timer"] <= 0.0:
                 self.spawn_enemy(spec.kind)
                 spawner["timer"] = spec.interval
+
+    def _spawn_threat_opening(self, tier: int) -> None:
+        """高威胁开始时的增援：让新层级一开场就有压迫感。"""
+        if tier < 2:
+            return
+        count = min(
+            B.THREAT_OPENING_CAP,
+            B.THREAT_OPENING_BASE + B.THREAT_OPENING_STEP * (tier - 2),
+        )
+        for _ in range(count):
+            x, y = self._spawn_point()
+            self.spawn_enemy("blob", x, y)
+        self._burst(B.CORE_X, B.CORE_Y, 20, "red", 220.0)
 
     def _update_boss_spawn(self) -> None:
         if self.endless:
