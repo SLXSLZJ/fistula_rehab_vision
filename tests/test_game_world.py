@@ -323,6 +323,9 @@ class GameWorldTest(unittest.TestCase):
     def test_upgrade_xp_requirement_reduced(self) -> None:
         self.assertEqual(B.xp_need(1), 7)
         self.assertEqual(B.xp_need(2), 17)
+        # 9 级后每级成长从 +51 降到 +41（约 -20%）
+        self.assertEqual(B.xp_need(9), 211)
+        self.assertEqual(B.xp_need(30), 1072)
 
     def test_difficulty_modifiers(self) -> None:
         self.world.set_difficulty("guardian")

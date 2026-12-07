@@ -259,9 +259,12 @@ def wave_label(t: float) -> str:
     return WAVE_LABELS[-1][1]
 
 
+XP_GROWTH_STEP = 41  # 原每级 +51，降低 20% 后约为 +41
+
+
 def xp_need(level: int) -> int:
     """升到下一级需要的星火（level 从 1 开始）。"""
     idx = level - 1
     if idx < len(XP_TABLE):
         return XP_TABLE[idx]
-    return XP_TABLE[-1] + (idx - len(XP_TABLE) + 1) * 51
+    return XP_TABLE[-1] + (idx - len(XP_TABLE) + 1) * XP_GROWTH_STEP

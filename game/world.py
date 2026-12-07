@@ -282,6 +282,8 @@ class GameWorld:
         self.total_pips_generated = 0
         self.total_pips_spent = 0
         self.heal_counter = 0
+        self.bloodthirst_acc = 0.0
+        self.pip_overflow = 0
         self.last_action: Dict[str, object] = {}
         self.last_action_t = 0.0
 
@@ -414,9 +416,8 @@ class GameWorld:
 
         # 只有完美出剑才产生剑气；完美收剑另有一次额外收益
         gain = (1 + 1 + int(self.stats["perfect_pip_bonus"])) if perfect else 0
-        before = self.pips
-        self.pips = min(self.pip_cap, self.pips + gain)
-        self.total_pips_generated += self.pips - before
+        if gain > 0:
+            self._gain_pips(gain)
         self._record_rep("fist", q, perfect)
         self._set_last_action("fist", q, perfect)
         self._burst(B.CORE_X, B.CORE_Y, 8 if perfect else 5,
@@ -449,8 +450,7 @@ class GameWorld:
         if perfect:
             self.sword_recall_window = 0.0
             before = self.pips
-            self.pips = min(self.pip_cap, self.pips + B.SWORD_PERFECT_RETURN_PIPS)
-            self.total_pips_generated += self.pips - before
+            self._gain_pips(B.SWORD_PERFECT_RETURN_PIPS)
             self.announce("完美收剑 · 剑气 +1" if self.pips > before else "完美收剑", 1.1)
             self.screen_flash = max(self.screen_flash, 0.32)
             self.flash_color = "gold"
@@ -967,9 +967,7 @@ class GameWorld:
         if success:
             self.boss_qte_success = True
             self._record_rep("seal", quality, quality >= B.PERFECT_Q)
-            before = self.pips
-            self.pips = min(self.pip_cap, self.pips + 1)
-            self.total_pips_generated += self.pips - before
+            self._gain_pips(1)
             if boss is not None and not boss.dead:
                 self._deal_damage(boss, B.BOSS_QTE_COUNTER_DAMAGE, "qte")
                 boss.stun_t = max(boss.stun_t, 1.2)
@@ -1542,6 +1540,44 @@ class GameWorld:
         self.domain = DomainState()
         self.domain_lock = B.DOMAIN_LOCK
 
+    def _heal_core(self, reason: str) -> bool:
+        if self.finished or self.hearts >= self.max_hearts:
+            return False
+        self.hearts = min(self.max_hearts, self.hearts + 1)
+        self.announce(f"{reason} · 守护值 +1", 1.4)
+        self._burst(B.CORE_X, B.CORE_Y, 9, "#7FE08A", 150.0)
+        return True
+
+    def _record_player_damage(self, amount: float) -> None:
+        threshold = float(self.stats.get("bloodthirst_threshold", 0.0))
+        if threshold <= 0.0 or amount <= 0.0:
+            return
+        self.bloodthirst_acc += amount
+        while self.bloodthirst_acc >= threshold:
+            if not self._heal_core("嗜血"):
+                # 满守护时只保留一次可立即触发的进度。
+                self.bloodthirst_acc = min(self.bloodthirst_acc, threshold - 1.0)
+                break
+            self.bloodthirst_acc -= threshold
+
+    def _gain_pips(self, amount: int) -> None:
+        amount = max(0, int(amount))
+        if amount <= 0:
+            return
+        before = self.pips
+        self.pips = min(self.pip_cap, before + amount)
+        actual = self.pips - before
+        self.total_pips_generated += actual
+        overflow = amount - actual
+        if overflow <= 0 or not self.stats.get("qi_heal"):
+            return
+        self.pip_overflow += overflow
+        while self.pip_overflow >= 5:
+            if not self._heal_core("气愈"):
+                self.pip_overflow = min(self.pip_overflow, 4)
+                break
+            self.pip_overflow -= 5
+
     # -------------------------------------------------------------- 伤害 / 死亡
     def _deal_damage(self, e: Enemy, amount: float, source: str) -> None:
         if e.dead or e.spawn_t > 0.05:
@@ -1550,7 +1586,9 @@ class GameWorld:
             amount *= e.armor
             if self.domain.active and dist(e.x, e.y, B.CORE_X, B.CORE_Y) <= self.domain.radius:
                 amount *= self.stats["domain_sword_mult"]
+        before_hp = e.hp
         e.hp -= amount
+        self._record_player_damage(max(0.0, before_hp - max(0.0, e.hp)))
         e.flash = 0.12
         if amount >= 10.0 or source in ("seal_ult", "domain"):
             self.texts.append(FloatText(

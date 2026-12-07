@@ -63,6 +63,10 @@ UPGRADES: Sequence[Upgrade] = (
     Upgrade("xp_bonus", "星火", "星火获取 +25%", "common", 3, "star", "通用"),
     Upgrade("heart", "心灯", "守护值 +1，并回复 1 点", "rare", 3, "heart", "通用"),
     Upgrade("heal_kill", "回春", "每击杀 15 个敌人回复 1 点守护值", "rare", 2, "heal", "通用"),
+    Upgrade("bloodthirst", "嗜血", "累计造成 500 点伤害回复 1 点守护值",
+            "rare", 1, "heart", "通用"),
+    Upgrade("qi_heal", "气愈", "剑气回满后，每溢出 5 点剑气回复 1 点守护值",
+            "rare", 1, "pip", "通用"),
     # ---------------- 引雷流（第一期）
     Upgrade("lightning_chain", "雷引", "飞剑命中后向最近敌人引雷，最多跳跃 2 次",
             "rare", 1, "storm", "引雷", "lightning", 1),
@@ -237,6 +241,10 @@ def apply_upgrade(world, upgrade: Upgrade) -> None:
         world.hearts = min(world.max_hearts, world.hearts + 1)
     elif upgrade.id == "heal_kill":
         stats["heal_kill"] += 15
+    elif upgrade.id == "bloodthirst":
+        stats["bloodthirst_threshold"] = 500.0
+    elif upgrade.id == "qi_heal":
+        stats["qi_heal"] = True
     elif upgrade.id == "lightning_chain":
         stats["lightning_jumps"] = 2
         stats["lightning_ratio"] = 0.55
@@ -301,6 +309,8 @@ def default_stats() -> dict:
         "pip_cap": 10,
         "xp_mult": 1.0,
         "heal_kill": 0,
+        "bloodthirst_threshold": 0.0,
+        "qi_heal": False,
         "lightning_jumps": 0,
         "lightning_ratio": 0.0,
         "lightning_range": 220.0,
