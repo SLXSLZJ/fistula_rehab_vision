@@ -1601,6 +1601,10 @@ class GameRenderer:
         self._text(painter, hint, B.WORLD_W / 2, 136, 11, COL_DIM, False, "center",
                    spacing=0.6)
         world = getattr(page, "world", None)
+        if world is not None and world.pending_upgrades > 1:
+            self._text(painter, f"双重祝福 · 连续 {world.pending_upgrades} 次三选一",
+                       B.WORLD_W / 2, 156, 10, QColor("#E7C7FF"), True, "center",
+                       spacing=0.8)
         if world is not None:
             chip = QRectF(946, 70, 306, 30)
             painter.setBrush(QBrush(QColor(10, 17, 30, 210)))

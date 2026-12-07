@@ -1647,7 +1647,8 @@ class GameWorld:
             need = self.xp_need()
             self.xp -= need
             self.level += 1
-            self.pending_upgrades += 1
+            # 每 3 级触发一次“双重祝福”：连续进行两次三选一。
+            self.pending_upgrades += 2 if self.level % 3 == 0 else 1
 
     # -------------------------------------------------------------- 特效
     def _update_effects(self, dt: float) -> None:

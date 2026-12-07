@@ -81,6 +81,15 @@ class TestLightningArchetype(unittest.TestCase):
             ids = {u.id for u in pick_choices(world, world.rng, 3)}
             self.assertIn("sword_directions_sword", ids)
 
+    def test_double_blessing_every_three_levels(self) -> None:
+        world = make_world()
+        for level, expected in ((2, 2), (3, 1), (5, 2), (6, 1)):
+            world.level = level
+            world.xp = B.xp_need(level)
+            world.pending_upgrades = 0
+            world._update_orbs(0.0)
+            self.assertEqual(world.pending_upgrades, expected)
+
     def test_stun_is_applied_by_chain(self) -> None:
         world = make_world()
         enemies = [add_enemy(world, B.CORE_X + 60 + i * 75) for i in range(3)]
