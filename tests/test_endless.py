@@ -44,6 +44,16 @@ class TestEndlessMode(unittest.TestCase):
         self.assertGreater(e2.hp, e1.hp)
         self.assertGreater(e2.xp, e1.xp)
 
+    def test_threat_xp_growth_matches_late_xp_growth(self) -> None:
+        self.assertAlmostEqual(B.ENDLESS_XP_GROWTH, 41 / 170, places=6)
+        base = GameWorld(seed=9)
+        endless = GameWorld(seed=9, run_mode="endless")
+        endless.threat_tier = 2
+        e1 = base.spawn_enemy("shell", 700, 360)
+        e2 = endless.spawn_enemy("shell", 700, 360)
+        self.assertEqual(e1.xp, 3)
+        self.assertEqual(e2.xp, 4)
+
     def test_endless_boss_respawns_next_cycle(self) -> None:
         world = GameWorld(seed=5, run_mode="endless")
         world._spawners = []

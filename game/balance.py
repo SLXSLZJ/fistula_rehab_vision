@@ -112,7 +112,8 @@ ENDLESS_THREAT_INTERVAL = 240.0
 ENDLESS_HP_GROWTH = 0.22
 ENDLESS_DAMAGE_GROWTH = 0.08
 ENDLESS_SPEED_GROWTH = 0.03
-ENDLESS_XP_GROWTH = 0.15
+ENDLESS_XP_GROWTH = 41 / 170  # 与 9 级后每级 +41 / 170 的经验成长同比例（约 +24.1%）
+
 ENDLESS_BOSS_HP_GROWTH = 0.35
 
 # ---------------------------------------------------------------- 星火 / 升级
