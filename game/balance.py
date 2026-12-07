@@ -31,7 +31,7 @@ PIP_CAP_BASE = 10
 PERFECT_Q = 0.85
 DAMAGE_Q_MIN = 0.55          # 伤害倍率 = DAMAGE_Q_MIN + DAMAGE_Q_RANGE * q
 DAMAGE_Q_RANGE = 1.35
-FIST_HOLD_FULL = 1.5         # 满蓄势秒数（演示版由 3 秒缩短为 1.5 秒）
+FIST_HOLD_FULL = 1.05        # 满蓄势秒数（原 1.5 秒，再缩短 30%）
 
 # ---------------------------------------------------------------- 飞剑（常态攻击）
 SWORD_BASE_DAMAGE = 9.0

@@ -216,7 +216,8 @@ class GameWorld:
         self.tide_waves: List[TideWave] = []
         self.lightning_cd = 0.0
         self.enabled_archetypes: Set[str] = (
-            {archetype} if self.endless and archetype else set()
+            {archetype} if self.endless and archetype
+            else {"lightning", "poison", "tide"}
         )
         self.boss: Optional[Enemy] = None
         self.boss_spawned = False

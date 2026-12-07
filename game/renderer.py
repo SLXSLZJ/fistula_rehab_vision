@@ -63,8 +63,8 @@ RARITY_COLOR = {
 # 界面按钮矩形（page 用于点击命中测试）
 TITLE_BUTTONS = {
     "history": QRectF(88, 34, 132, 42),
-    "endless": QRectF(88, 84, 132, 42),
-    "camera": QRectF(430, 514, 420, 64),
+    "camera": QRectF(430, 480, 420, 60),
+    "endless": QRectF(430, 552, 420, 60),
     "settings": QRectF(1164, 34, 54, 54),
 }
 ARCHETYPE_BUTTONS = {
@@ -1317,14 +1317,36 @@ class GameRenderer:
             ("#FFF6DC", "#F4D08A", "#D9A64E", "#FFE9B8"),
             spacing=8.0,
         )
-        # 主入口
-        rect = TITLE_BUTTONS["camera"]
+        # 主入口：普通模式 / 无尽模式并列
         hover = getattr(page, "mouse_pos", None)
-        self._button(painter, rect, "开始训练",
-                     primary=True, hovered=hover is not None and rect.contains(hover))
+        normal = TITLE_BUTTONS["camera"]
+        self._button(painter, normal, "普通模式",
+                     sub="4 分钟 · 三波 + 巨影", primary=True,
+                     hovered=hover is not None and normal.contains(hover))
+
+        endless = TITLE_BUTTONS["endless"]
+        ehover = hover is not None and endless.contains(hover)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QBrush(QColor(185, 156, 255, 36 if ehover else 20)))
+        painter.drawRoundedRect(endless.adjusted(-5, -5, 5, 5), 16, 16)
+        painter.setBrush(QBrush(QColor(20, 16, 34, 245 if ehover else 225)))
+        painter.setPen(QPen(QColor(185, 156, 255, 190 if ehover else 105), 1.3))
+        painter.drawRoundedRect(endless, 12, 12)
+        self._text(painter, "无尽模式", endless.center().x(),
+                   endless.center().y() - 7, 22,
+                   QColor("#E7DEFF") if ehover else QColor("#D3C7F0"), True,
+                   "center", family="heading", spacing=1.5)
+        self._text(painter, "选择流派 · 威胁递增", endless.center().x(),
+                   endless.center().y() + 17, 11, QColor("#9F91C0"),
+                   False, "center")
+        painter.setPen(QPen(QColor("#B9A6FF"), 2.0))
+        ax = endless.right() - 30
+        ay = endless.center().y()
+        painter.drawLine(QPointF(ax - 5, ay - 6), QPointF(ax + 2, ay))
+        painter.drawLine(QPointF(ax - 5, ay + 6), QPointF(ax + 2, ay))
 
         # 唯一一行手势提示
-        self._text(painter, "握拳出剑 · 并拢结阵 · 拇指结印", cx, 614, 10.5,
+        self._text(painter, "握拳出剑 · 并拢结阵 · 拇指结印", cx, 640, 10.5,
                    QColor(158, 170, 196), False, "center", spacing=1.2)
 
         # 对局记录（左上角）
@@ -1339,21 +1361,6 @@ class GameRenderer:
                              QPointF(hist.left() + 28, hist.center().y() + yy))
         self._text(painter, "对局记录", hist.left() + 40, hist.center().y() + 1, 11,
                    QColor(220, 228, 242) if hhover else QColor("#A7B4CE"), False,
-                   "left", spacing=0.8)
-
-        # 无尽试炼（左上角第二枚）
-        endless = TITLE_BUTTONS["endless"]
-        ehover = hover is not None and endless.contains(hover)
-        painter.setBrush(QBrush(QColor(20, 16, 34, 220 if not ehover else 245)))
-        painter.setPen(QPen(QColor(185, 156, 255, 150 if ehover else 55), 1.0))
-        painter.drawRoundedRect(endless, 8, 8)
-        painter.setPen(QPen(QColor(185, 156, 255, 210), 1.4))
-        painter.drawLine(QPointF(endless.left() + 15, endless.center().y() - 7),
-                         QPointF(endless.left() + 28, endless.center().y() + 7))
-        painter.drawLine(QPointF(endless.left() + 15, endless.center().y() + 7),
-                         QPointF(endless.left() + 28, endless.center().y() - 7))
-        self._text(painter, "无尽试炼", endless.left() + 40, endless.center().y() + 1, 11,
-                   QColor(231, 222, 255) if ehover else QColor("#B8ADD6"), False,
                    "left", spacing=0.8)
 
         # 设置（右上角图标）

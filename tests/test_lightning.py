@@ -96,11 +96,8 @@ class TestLightningArchetype(unittest.TestCase):
         self.assertLess(far.hp, 1000.0)
         self.assertTrue(far.lightning_tag)
 
-    def test_standard_pool_does_not_offer_archetype_cards(self) -> None:
+    def test_standard_pool_offers_only_unlocked_archetype_tier(self) -> None:
         world = make_world()
-        ids = {u.id for u in available_upgrades(world)}
-        self.assertNotIn("lightning_chain", ids)
-        world.enabled_archetypes = {"lightning"}
         ids = {u.id for u in available_upgrades(world)}
         self.assertIn("lightning_chain", ids)
         self.assertNotIn("lightning_chain_plus", ids)
@@ -108,6 +105,24 @@ class TestLightningArchetype(unittest.TestCase):
         world.apply_upgrade(UPGRADE_BY_ID["lightning_chain"])
         ids = {u.id for u in available_upgrades(world)}
         self.assertIn("lightning_chain_plus", ids)
+
+    def test_every_offer_contains_a_path_card(self) -> None:
+        from game.upgrades import pick_choices
+        world = make_world()
+        for _ in range(30):
+            choices = pick_choices(world, world.rng, 3)
+            self.assertTrue(any(u.archetype for u in choices))
+            self.assertEqual(len({u.id for u in choices}), len(choices))
+
+    def test_endless_offer_guarantees_next_archetype_tier(self) -> None:
+        from game.upgrades import pick_choices
+        world = GameWorld(seed=12, run_mode="endless", archetype="poison")
+        world.pending_upgrades = 1
+        world.apply_upgrade(UPGRADE_BY_ID["poison_touch"])
+        for _ in range(20):
+            choices = pick_choices(world, world.rng, 3)
+            ids = {u.id for u in choices}
+            self.assertIn("poison_slow", ids)
 
 
 if __name__ == "__main__":

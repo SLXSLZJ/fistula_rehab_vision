@@ -78,11 +78,12 @@ class TestPoisonArchetype(unittest.TestCase):
     def test_poison_pool_is_gated(self) -> None:
         world = make_world()
         ids = {u.id for u in available_upgrades(world)}
-        self.assertNotIn("poison_touch", ids)
-        world.enabled_archetypes = {"poison"}
-        ids = {u.id for u in available_upgrades(world)}
         self.assertIn("poison_touch", ids)
         self.assertNotIn("poison_slow", ids)
+        world.pending_upgrades = 1
+        world.apply_upgrade(UPGRADE_BY_ID["poison_touch"])
+        ids = {u.id for u in available_upgrades(world)}
+        self.assertIn("poison_slow", ids)
 
 
 class TestTideArchetype(unittest.TestCase):
@@ -146,11 +147,12 @@ class TestTideArchetype(unittest.TestCase):
     def test_tide_pool_is_gated(self) -> None:
         world = make_world()
         ids = {u.id for u in available_upgrades(world)}
-        self.assertNotIn("tide_hit", ids)
-        world.enabled_archetypes = {"tide"}
-        ids = {u.id for u in available_upgrades(world)}
         self.assertIn("tide_hit", ids)
         self.assertNotIn("tide_aoe", ids)
+        world.pending_upgrades = 1
+        world.apply_upgrade(UPGRADE_BY_ID["tide_hit"])
+        ids = {u.id for u in available_upgrades(world)}
+        self.assertIn("tide_aoe", ids)
 
     def test_wet_increases_lightning_damage(self) -> None:
         world = make_world()

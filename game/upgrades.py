@@ -109,25 +109,42 @@ def available_upgrades(world) -> List[Upgrade]:
     return out
 
 
+def _weighted_pick(pool: List[Upgrade], weights: List[float], rng) -> int:
+    total = sum(weights)
+    if total <= 0:
+        return 0
+    roll = rng.uniform(0.0, total)
+    acc = 0.0
+    for i, w in enumerate(weights):
+        acc += w
+        if roll <= acc:
+            return i
+    return len(pool) - 1
+
+
 def pick_choices(world, rng, n: int = 3) -> List[Upgrade]:
-    """按稀有度权重随机抽取 n 张不重复、未满级的升级卡。"""
+    """按稀有度权重抽取 n 张；有可用流派卡时至少保底一张。"""
     pool = available_upgrades(world)
     if not pool:
         return []
+    target = min(n, len(pool))
     choices: List[Upgrade] = []
     weights = [RARITY_WEIGHT.get(u.rarity, 1.0) for u in pool]
-    while len(choices) < min(n, len(pool)):
-        total = sum(weights)
-        if total <= 0:
-            break
-        roll = rng.uniform(0.0, total)
-        acc = 0.0
-        idx = 0
-        for i, w in enumerate(weights):
-            acc += w
-            if roll <= acc:
-                idx = i
-                break
+
+    # 先放入一张当前可解锁的流派卡，再填满其余选项。
+    path_indices = [i for i, u in enumerate(pool) if u.archetype]
+    if path_indices:
+        path_pick = _weighted_pick(
+            [pool[i] for i in path_indices],
+            [weights[i] for i in path_indices],
+            rng,
+        )
+        pool_index = path_indices[path_pick]
+        choices.append(pool.pop(pool_index))
+        weights.pop(pool_index)
+
+    while len(choices) < target and pool:
+        idx = _weighted_pick(pool, weights, rng)
         choices.append(pool.pop(idx))
         weights.pop(idx)
     return choices
