@@ -1101,7 +1101,49 @@ class GameWorld:
         if self.stats.get("lightning_jumps", 0) <= 0 or self.lightning_cd > 0.0:
             return
         self.lightning_cd = 0.35
+        ratio = float(self.stats.get("lightning_ratio", 0.0))
+        if not enemy.dead and ratio > 0.0:
+            direct = damage * ratio
+            died = self._lightning_apply(
+                enemy, direct,
+                arc_from=(enemy.x - 36.0, enemy.y),
+            )
+            if (died and self.stats.get("lightning_death_chain")
+                    and not enemy.lightning_death_used):
+                enemy.lightning_death_used = True
+                self._chain_lightning(
+                    enemy.x, enemy.y, direct * 0.45, enemy.uid,
+                    generation=1, jumps_override=2,
+                )
         self._chain_lightning(enemy.x, enemy.y, damage, enemy.uid, generation=0)
+
+    def _lightning_apply(self, target: Enemy, damage: float,
+                         arc_from: Optional[Tuple[float, float]] = None) -> bool:
+        """对单个目标施加一次引雷；返回目标是否因此死亡。"""
+        if target.dead:
+            return False
+        if target.wet_t > 0.0:
+            damage *= 1.5
+        self._deal_damage(target, damage, "lightning")
+        target.lightning_tag = True
+        target.lightning_damage = max(target.lightning_damage, damage)
+        if arc_from is not None:
+            self._add_lightning_arc(arc_from[0], arc_from[1], target.x, target.y)
+        stun = float(self.stats.get("lightning_stun", 0.0))
+        if stun > 0.0 and target.stun_cd <= 0.0:
+            target.stun_t = max(
+                target.stun_t,
+                stun * (0.45 if target.kind == "boss" else 1.0),
+            )
+            target.stun_cd = 1.2
+        chance = float(self.stats.get("lightning_bomb_chance", 0.0))
+        if chance > 0.0 and len(self.lightning_bombs) < 4 and self.rng.random() <= chance:
+            self.lightning_bombs.append(LightningBomb(
+                x=target.x, y=target.y, timer=1.0,
+                damage=damage * float(self.stats.get("lightning_bomb_ratio", 0.6)),
+                radius=float(self.stats.get("lightning_bomb_radius", 90.0)),
+            ))
+        return target.dead
 
     def _nearest_lightning_target(self, x: float, y: float,
                                   radius: float, visited: Set[int]) -> Optional[Enemy]:
@@ -1133,23 +1175,7 @@ class GameWorld:
             if target is None:
                 break
             damage = base_damage * ratio * (0.88 ** jump)
-            if target.wet_t > 0.0:
-                damage *= 1.5
-            self._deal_damage(target, damage, "lightning")
-            target.lightning_tag = True
-            target.lightning_damage = max(target.lightning_damage, damage)
-            self._add_lightning_arc(cx, cy, target.x, target.y)
-            stun = float(self.stats.get("lightning_stun", 0.0))
-            if stun > 0.0 and target.stun_cd <= 0.0:
-                target.stun_t = max(target.stun_t, stun * (0.45 if target.kind == "boss" else 1.0))
-                target.stun_cd = 1.2
-            chance = float(self.stats.get("lightning_bomb_chance", 0.0))
-            if chance > 0.0 and len(self.lightning_bombs) < 4 and self.rng.random() <= chance:
-                self.lightning_bombs.append(LightningBomb(
-                    x=target.x, y=target.y, timer=1.0,
-                    damage=damage * float(self.stats.get("lightning_bomb_ratio", 0.6)),
-                    radius=float(self.stats.get("lightning_bomb_radius", 90.0)),
-                ))
+            self._lightning_apply(target, damage, arc_from=(cx, cy))
             visited.add(target.uid)
             cx, cy = target.x, target.y
             if target.dead:

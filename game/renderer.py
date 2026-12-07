@@ -1705,16 +1705,25 @@ class GameRenderer:
         world = getattr(page, "world", None)
         if world is not None:
             level = int(world.upgrade_levels.get(up.id, 0))
-        # 等级点 + Lv
+        # 等级点 + Lv；可重复卡只显示合成进度，避免 999 个点。
         dots_y = r.bottom() - 58
-        total_w = up.max_level * 14
+        repeatable = up.max_level > 5
+        dot_max = 2 if up.id == "sword_directions_sword" else min(up.max_level, 5)
+        dot_level = min(level, dot_max)
+        total_w = dot_max * 14
         start_x = r.center().x() - total_w / 2 + 7
-        for i in range(up.max_level):
-            lit = i < level
+        for i in range(dot_max):
+            lit = i < dot_level
             painter.setPen(Qt.NoPen)
             painter.setBrush(QBrush(color if lit else QColor("#2A3450")))
             painter.drawEllipse(QPointF(start_x + i * 14, dots_y), 3.4, 3.4)
-        self._text(painter, f"Lv.{level}/{up.max_level}", r.center().x(), dots_y + 20, 9,
+        if up.id == "sword_directions_sword":
+            label = f"合成 {level}/2 · 可重复获得"
+        elif repeatable:
+            label = f"已持有 {level} · 可重复获得"
+        else:
+            label = f"Lv.{level}/{up.max_level}"
+        self._text(painter, label, r.center().x(), dots_y + 20, 9,
                    QColor(140, 154, 180), False, "center", family="number", spacing=0.8)
         camera = getattr(page, "mode", "keyboard") == "camera"
         footer = "点击卡片选择" if camera else f"按键 {index} 选择"

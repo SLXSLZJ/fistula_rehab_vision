@@ -9,6 +9,11 @@ from . import balance as B
 
 RARITY_LABEL = {"common": "凡品", "rare": "珍品", "epic": "绝品"}
 RARITY_WEIGHT = {"common": 4.0, "rare": 2.4, "epic": 1.0}
+# 个别卡牌的额外出现权重；两仪剑和分光需要比普通卡更常见。
+CARD_WEIGHT_MULT = {
+    "sword_directions_sword": 3.0,
+    "sword_count": 2.0,
+}
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,7 @@ class Upgrade:
     archetype: str = ""
     tier: int = 0
     requires: str = ""
+    hidden: bool = False
 
 
 UPGRADES: Sequence[Upgrade] = (
@@ -34,7 +40,10 @@ UPGRADES: Sequence[Upgrade] = (
     Upgrade("perfect_pip", "剑鸣", "完美出剑额外 +1 剑气", "epic", 1, "gem", "飞剑"),
     Upgrade("perfect_damage", "剑意凝", "完美出剑伤害 +20%", "rare", 2, "spark", "飞剑"),
     Upgrade("sword_storm", "一气化三清", "飞剑 +3 把（上限 4）", "epic", 1, "storm", "飞剑"),
-    Upgrade("sword_directions", "两仪", "出剑时向另一个方向额外发射 1 把飞剑", "epic", 1, "split", "飞剑"),
+    Upgrade("sword_directions_sword", "两仪剑", "集齐 2 张合成两仪；可重复获得",
+            "common", 999, "split", "飞剑"),
+    Upgrade("sword_directions", "两仪", "出剑时向另一个方向额外发射 1 把飞剑",
+            "epic", 1, "split", "飞剑", hidden=True),
     Upgrade("sword_size", "巨阙", "飞剑体积 +20%，更容易命中", "common", 3, "sword", "飞剑"),
     Upgrade("sword_explode", "裂空", "飞剑命中时产生小范围爆炸，造成 25% 飞剑伤害", "rare", 2, "burst", "飞剑"),
     # ---------------- 剑域
@@ -100,6 +109,8 @@ def available_upgrades(world) -> List[Upgrade]:
     enabled = getattr(world, "enabled_archetypes", set())
     out: List[Upgrade] = []
     for u in UPGRADES:
+        if u.hidden:
+            continue
         if u.archetype and u.archetype not in enabled:
             continue
         if u.requires and upgrade_level(world, u.requires) <= 0:
@@ -129,7 +140,14 @@ def pick_choices(world, rng, n: int = 3) -> List[Upgrade]:
         return []
     target = min(n, len(pool))
     choices: List[Upgrade] = []
-    weights = [RARITY_WEIGHT.get(u.rarity, 1.0) for u in pool]
+    weights = [
+        RARITY_WEIGHT.get(u.rarity, 1.0) * CARD_WEIGHT_MULT.get(u.id, 1.0)
+        for u in pool
+    ]
+
+    def take(index: int) -> None:
+        choices.append(pool.pop(index))
+        weights.pop(index)
 
     # 先放入一张当前可解锁的流派卡，再填满其余选项。
     path_indices = [i for i, u in enumerate(pool) if u.archetype]
@@ -139,14 +157,19 @@ def pick_choices(world, rng, n: int = 3) -> List[Upgrade]:
             [weights[i] for i in path_indices],
             rng,
         )
-        pool_index = path_indices[path_pick]
-        choices.append(pool.pop(pool_index))
-        weights.pop(pool_index)
+        take(path_indices[path_pick])
+
+    # 每 5 级保底一张两仪剑。
+    if (int(getattr(world, "level", 1)) % 5 == 0
+            and len(choices) < target):
+        for i, u in enumerate(pool):
+            if u.id == "sword_directions_sword":
+                take(i)
+                break
 
     while len(choices) < target and pool:
         idx = _weighted_pick(pool, weights, rng)
-        choices.append(pool.pop(idx))
-        weights.pop(idx)
+        take(idx)
     return choices
 
 
@@ -172,6 +195,12 @@ def apply_upgrade(world, upgrade: Upgrade) -> None:
         stats["perfect_damage_mult"] *= 1.2
     elif upgrade.id == "sword_storm":
         stats["sword_count"] = min(4, stats["sword_count"] + 3)
+    elif upgrade.id == "sword_directions_sword":
+        # 两张两仪剑自动合成一张两仪；两仪剑本身可继续无限获取。
+        if world.upgrade_levels.get(upgrade.id, 0) >= 2:
+            world.upgrade_levels[upgrade.id] = 0
+            stats["sword_extra_directions"] += 1
+            world.upgrade_names.append("两仪")
     elif upgrade.id == "sword_directions":
         stats["sword_extra_directions"] += 1
     elif upgrade.id == "sword_size":

@@ -50,6 +50,37 @@ class TestLightningArchetype(unittest.TestCase):
         world = make_world()
         self.assertEqual(world.stats["lightning_range"], 220.0)
 
+    def test_direct_sword_hit_also_gets_lightning(self) -> None:
+        world = make_world()
+        enemy = add_enemy(world, B.CORE_X + 60)
+        world.pending_upgrades = 1
+        world.apply_upgrade(UPGRADE_BY_ID["lightning_chain"])
+        world.cast_fist(1.0)
+        for _ in range(12):
+            world.update(1.0 / 60.0)
+        self.assertTrue(enemy.lightning_tag)
+        self.assertGreater(len(world.lightning_arcs), 0)
+
+    def test_two_yi_swords_merge_into_two_yi(self) -> None:
+        world = make_world()
+        for _ in range(2):
+            world.pending_upgrades = 1
+            self.assertTrue(world.apply_upgrade(
+                UPGRADE_BY_ID["sword_directions_sword"]))
+        self.assertEqual(world.upgrade_levels.get("sword_directions_sword", 0), 0)
+        self.assertEqual(world.stats["sword_extra_directions"], 1)
+        ids = {u.id for u in available_upgrades(world)}
+        self.assertNotIn("sword_directions", ids)
+        self.assertIn("sword_directions_sword", ids)
+
+    def test_every_five_levels_guarantees_two_yi_sword(self) -> None:
+        from game.upgrades import pick_choices
+        world = make_world()
+        world.level = 5
+        for _ in range(30):
+            ids = {u.id for u in pick_choices(world, world.rng, 3)}
+            self.assertIn("sword_directions_sword", ids)
+
     def test_stun_is_applied_by_chain(self) -> None:
         world = make_world()
         enemies = [add_enemy(world, B.CORE_X + 60 + i * 75) for i in range(3)]
